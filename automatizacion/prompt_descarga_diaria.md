@@ -37,6 +37,25 @@ por el calendario. Dos cosas puntuales de esta liga:
 pasó a la temporada 2027/2028 o MLS a 2027, hay que re-detectar el `stageId`/season nuevo
 siguiendo el Paso 1 del skill en vez de asumir que estos siguen vigentes.)
 
+**MLS playoffs (noviembre-diciembre):** viven en un `stageId` de WhoScored SEPARADO de la
+temporada regular -- `26132` para 2026 ("Major League Soccer Playoff" en el selector de
+stages de la página, distinto del `24960` de siempre). Si la revisión diaria de MLS con el
+stageId regular da "0 faltantes" en noviembre/diciembre, igual hay que chequear el stage de
+playoffs aparte (mismo endpoint de datos: `/tournaments/26132/data/?d=YYYYMM&...`) — detectado
+el 2026-11-30 porque faltaba toda la postemporada (incluida la serie que eliminó a Inter Miami
+vs Columbus Crew) sin que nada lo avisara. El `stageId` de playoffs cambia cada año junto con
+la temporada regular (ver el combobox de "stages" en la página de fixtures, Paso 1 del skill,
+sección "Cuidado con competiciones que tienen varios stages").
+Partidos con marcador idéntico entre temporada regular y playoffs (coincidencia real, ej.
+"Portland Timbers 2 - 2 FC Dallas" en 2026: 23 jul regular vs 29 nov playoff) pisan el mismo
+nombre de archivo si no se revisa antes de escribir -- confirmar con `git status`/diff si un
+archivo de playoff se va a escribir sobre uno que `git status` ya marca como modificado (no
+nuevo) antes de seguir, y si choca, usar el sufijo de fecha `(YYYY-MM-DD)` para desambiguar
+tanto en WhoScored como en FotMob (para FotMob, `descargar_fotmob_generico.py` no soporta el
+sufijo directamente — hay que llamar a mano `buscar_match_id_en_calendario(..., fecha_esperada_iso=...)`
+y `descargar_match_details()` del mismo módulo, pasando la fecha exacta para desambiguar, y
+guardar el resultado con el nombre sufijado a mano).
+
 Seguí el SOP del skill `descargar-whoscored` al pie de la letra: Paso 1-3 para WhoScored
 (con el filtro de `status == 6`), Paso 3.1 para FotMob (con la tabla de `--league-id`/
 `--ccode3` de arriba y los alias de equipo ya documentados ahí — `Deportivo de A Coruna`,
