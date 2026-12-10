@@ -15,7 +15,7 @@ set -uo pipefail
 # que lo descubra cada corrida.
 export PATH="/opt/homebrew/bin:$PATH"
 
-REPO="/Users/jairobuenaventura/Desktop/touchline"
+REPO="/Volumes/Touchline/touchline"
 LOGDIR="$REPO/automatizacion/logs"
 mkdir -p "$LOGDIR"
 LOGFILE="$LOGDIR/$(date +%Y-%m-%d_%H-%M-%S).log"

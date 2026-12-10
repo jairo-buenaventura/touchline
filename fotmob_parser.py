@@ -11,6 +11,8 @@ Como usarlo:
 
 import json
 import re
+
+import cache_incremental
 from pathlib import Path
 
 
@@ -367,6 +369,7 @@ _ALIAS_FOTMOB_A_WHOSCORED = {
     "Hull City": "Hull",
     "Ipswich Town": "Ipswich",
     "Deportivo A Coruna": "Deportivo de A Coruna",
+    "Deportivo A Coruña": "Deportivo de A Coruna",
     "Bayern Munchen": "Bayern Munich",
     "Bayern München": "Bayern Munich",
     "Borussia Monchengladbach": "Borussia M.Gladbach",
@@ -585,38 +588,71 @@ def actualizar_fotmob(carpeta_fotmob=None, carpeta_data=None, silencioso=False):
     candidatos = listar_jsons_de_partidos(carpeta_data)
     indice_stem, indice_liga_temporada = _indexar_candidatos(candidatos)
 
-    actualizados = 0
-    for archivo in archivos:
+    # Incremental: solo se tocan los partidos cuyo archivo de FotMob o cuyo
+    # JSON cambio desde la ultima corrida (ver cache_incremental.py).
+    version = cache_incremental.version_de(__file__)
+    nombre_cache = "fotmob.json"
+    memoria = cache_incremental.cargar(nombre_cache, version)
+
+    def sin_cambios(archivo):
+        e = memoria.get(str(archivo))
+        return bool(e) and e["fuente"] == cache_incremental.firma(archivo) \
+            and e["destino_firma"] == cache_incremental.firma(e["destino"])
+
+    pendientes = {a for a in archivos if not sin_cambios(a)}
+    leidos = {}
+
+    def resolver(archivo):
         try:
             if archivo.suffix == ".json":
-                datos_fotmob = extraer_datos_fotmob_json(archivo)
+                datos = extraer_datos_fotmob_json(archivo)
             else:
-                datos_fotmob = extraer_datos_fotmob(archivo)
+                datos = extraer_datos_fotmob(archivo)
         except Exception as e:
             if not silencioso:
                 print(f"  [ERROR] {archivo.name}: {e}")
-            continue
-
-        ruta_json = encontrar_archivo_json(
-            datos_fotmob["home_nombre"], datos_fotmob["away_nombre"], carpeta_data, archivo.stem,
+            return
+        ruta = encontrar_archivo_json(
+            datos["home_nombre"], datos["away_nombre"], carpeta_data, archivo.stem,
             candidatos=candidatos,
             indice_stem=indice_stem, indice_liga_temporada=indice_liga_temporada,
         )
-        if ruta_json is None:
+        if ruta is None:
             if not silencioso:
-                print(f"  [SIN MATCH] {archivo.name} ({datos_fotmob['home_nombre']} vs {datos_fotmob['away_nombre']}) - no se encontro JSON correspondiente")
+                print(f"  [SIN MATCH] {archivo.name} ({datos['home_nombre']} vs {datos['away_nombre']}) - no se encontro JSON correspondiente")
+            return
+        leidos[archivo] = (datos, ruta)
+
+    for archivo in sorted(pendientes):
+        resolver(archivo)
+    # Si un partido tiene dos fuentes (.html y .json), se reaplican ambas en el
+    # mismo orden de siempre para que gane la misma.
+    tocados = {str(r) for _, r in leidos.values()}
+    for archivo in archivos:
+        if archivo not in pendientes and memoria[str(archivo)]["destino"] in tocados:
+            resolver(archivo)
+
+    actualizados = 0
+    for archivo in archivos:
+        if archivo not in leidos:
             continue
-
+        datos_fotmob, ruta_json = leidos[archivo]
         partido_json = json.loads(ruta_json.read_text(encoding="utf-8"))
-        partido_json["home"]["fotmob"] = datos_fotmob["home"]
-        partido_json["away"]["fotmob"] = datos_fotmob["away"]
-        partido_json["home"]["fotmob"]["field_tilt"] = datos_fotmob["field_tilt_home"]
-        partido_json["away"]["fotmob"]["field_tilt"] = datos_fotmob["field_tilt_away"]
-        ruta_json.write_text(json.dumps(partido_json, ensure_ascii=False, indent=2), encoding="utf-8")
+        antes = (partido_json["home"].get("fotmob"), partido_json["away"].get("fotmob"))
+        partido_json["home"]["fotmob"] = dict(datos_fotmob["home"], field_tilt=datos_fotmob["field_tilt_home"])
+        partido_json["away"]["fotmob"] = dict(datos_fotmob["away"], field_tilt=datos_fotmob["field_tilt_away"])
+        if antes != (partido_json["home"]["fotmob"], partido_json["away"]["fotmob"]):
+            ruta_json.write_text(json.dumps(partido_json, ensure_ascii=False, indent=2), encoding="utf-8")
+            actualizados += 1
+            if not silencioso:
+                print(f"  [OK] {archivo.name} -> {ruta_json.name}")
 
-        if not silencioso:
-            print(f"  [OK] {archivo.name} -> {ruta_json.name}")
-        actualizados += 1
+    for archivo, (_, ruta) in leidos.items():
+        memoria[str(archivo)] = {"fuente": cache_incremental.firma(archivo), "destino": str(ruta),
+                                 "destino_firma": cache_incremental.firma(ruta)}
+    cache_incremental.guardar(nombre_cache, version, memoria)
+    if not silencioso:
+        print(f"  Revisados: {len(leidos)} | sin cambios: {len(archivos) - len(pendientes)}")
 
     return actualizados, len(archivos)
 

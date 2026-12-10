@@ -66,6 +66,16 @@ Si algún partido quedó con `status == 5` (`Abd`/abandonado) o cualquier estado
 sea 3 (en vivo, ignorar) ni 6 (FT, descargar), anotalo en el log como caso especial en vez
 de tratarlo como un partido normal.
 
+**Pendiente puntual (anotado el 2026-12-03):** faltan 8 partidos del juego 1 de Round One de
+playoffs MLS 2026 (stageId `26132`, 21-25 nov): NE-Philadelphia, Dallas-Portland,
+Miami-Columbus, Nashville-Cincinnati, Chicago-Charlotte, Vancouver-RSL, St. Louis-LAFC y
+San Jose-Houston. La pagina de WhoScored devolvia error del servidor. Reintentalos; si siguen
+fallando, anotalo en el log y no inventes datos. Si el nombre de archivo choca con uno de
+temporada regular, usa el sufijo de fecha. Si ya estan en `data/`, ignora esta nota.
+
+**FotMob:** `descargar_fotmob_generico.py` se corrigio el 2026-12-03 (la API de calendario
+daba 401; ahora lee la pagina publica). Usalo como indica el skill.
+
 ## Después de descargar
 
 1. `python3 actualizar_todo.py` (NO corras `parser.py` suelto — este script encadena

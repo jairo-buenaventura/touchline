@@ -25,6 +25,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from capacidades_estadios import CAPACIDADES
+import cache_incremental
 import fotmob_parser
 import sofascore_parser
 
@@ -1030,7 +1031,29 @@ def calcular_stats_avanzadas(data, lado="home", solo_titulares=False):
     return list(stats.values())
 
 
-def procesar_un_archivo_o_cache(ruta_html, carpeta_salida):
+def procesar_un_archivo_o_cache(ruta_html, carpeta_salida, memoria=None):
+    """
+    Si ni el HTML ni su JSON cambiaron desde la ultima corrida, devuelve el
+    resumen guardado SIN abrir ninguno de los dos. Si no, sigue el camino
+    normal y lo recuerda.
+    """
+    if memoria is None:
+        return _procesar_o_reusar_json(ruta_html, carpeta_salida)
+    e = memoria.get(str(ruta_html))
+    if e and e["html"] == cache_incremental.firma(ruta_html) \
+            and e["json"] == cache_incremental.firma(carpeta_salida / e["resumen"]["archivo"]):
+        return dict(e["resumen"])
+    resumen = _procesar_o_reusar_json(ruta_html, carpeta_salida)
+    if isinstance(resumen, dict) and resumen.get("archivo"):
+        memoria[str(ruta_html)] = {
+            "html": cache_incremental.firma(ruta_html),
+            "json": cache_incremental.firma(carpeta_salida / resumen["archivo"]),
+            "resumen": dict(resumen),
+        }
+    return resumen
+
+
+def _procesar_o_reusar_json(ruta_html, carpeta_salida):
     """
     Si el JSON de este partido ya existe y no cambio desde la ultima vez
     que se proceso (mtime del JSON >= mtime del HTML), reusa ese JSON en
@@ -1187,8 +1210,10 @@ def main():
 
     resumenes = []
     candidatos_sofascore = []
+    version = cache_incremental.version_de(__file__)
+    memoria = cache_incremental.cargar("parser.json", version)
     for ruta_html in archivos_html:
-        resumen = procesar_un_archivo_o_cache(ruta_html, carpeta_salida)
+        resumen = procesar_un_archivo_o_cache(ruta_html, carpeta_salida, memoria)
         if resumen == "SIN_DATOS":
             candidatos_sofascore.append({
                 "ruta_html": ruta_html,
@@ -1197,6 +1222,8 @@ def main():
             })
         elif resumen is not None:
             resumenes.append(resumen)
+
+    cache_incremental.guardar("parser.json", version, memoria)
 
     if candidatos_sofascore:
         print(f"\nIntentando rescatar {len(candidatos_sofascore)} partido(s) sin datos de WhoScored via Sofascore...\n")

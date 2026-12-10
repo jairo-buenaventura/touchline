@@ -21,7 +21,7 @@ Uso:
 """
 
 import sys
-sys.path.insert(0, '/Users/jairobuenaventura/Desktop/touchline')
+sys.path.insert(0, '/Volumes/Touchline/touchline')
 from fotmob_parser import extraer_datos_fotmob
 
 # -*- coding: utf-8 -*-

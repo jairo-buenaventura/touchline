@@ -270,8 +270,8 @@ Si el partido todavía no se jugó o FotMob no trae stats (`extraer_datos_fotmob
 
 Con ambos HTML ya en la carpeta del partido, usar la función ya existente en el repo (NO reescribir la lógica de dibujo desde cero):
 
-- Módulo: `/Users/jairobuenaventura/Desktop/touchline/mundial_dashboard.py`, función `generar_reporte(whoscored_html, fotmob_html, gw_label, output_dir)`.
-- Intérprete: el venv ya preparado con todas las dependencias (mplsoccer, highlight_text, scikit-learn, scipy, seaborn, pandas, numpy, matplotlib) en `/Users/jairobuenaventura/Desktop/touchline/.venv_mundial/bin/python3`. Si no existe, recrearlo con `python3 -m venv .venv_mundial && .venv_mundial/bin/pip install mplsoccer highlight_text scikit-learn scipy seaborn pandas numpy matplotlib`.
+- Módulo: `/Volumes/Touchline/touchline/mundial_dashboard.py`, función `generar_reporte(whoscored_html, fotmob_html, gw_label, output_dir)`.
+- Intérprete: el venv ya preparado con todas las dependencias (mplsoccer, highlight_text, scikit-learn, scipy, seaborn, pandas, numpy, matplotlib) en `/Volumes/Touchline/touchline/.venv_mundial/bin/python3`. Si no existe, recrearlo con `python3 -m venv .venv_mundial && .venv_mundial/bin/pip install mplsoccer highlight_text scikit-learn scipy seaborn pandas numpy matplotlib`.
 - `gw_label`: string descriptivo de la ronda ("Jornada 5", "Dieciseisavos", "Final", etc.) — no tiene que ser un entero.
 - `output_dir`: la misma carpeta del partido; ahí se guardan `{Home}_vs_{Away}.csv` y los 4 PNG (`_Dashboard`, `_Player_Dashboard`, `_KPI_Summary`, `_Tactical_Insights`), con `{Home}`/`{Away}` tomados del nombre de equipo tal como viene en el JSON de WhoScored (en inglés).
 

@@ -28,6 +28,7 @@ import time
 import unicodedata
 from datetime import date
 from pathlib import Path
+from urllib.parse import quote
 
 from playwright.sync_api import sync_playwright
 
@@ -70,12 +71,26 @@ def ya_descargado(home, away, marcador, liga_label, temporada_label):
     return (CARPETA_FOTMOB / nombre_archivo_esperado(home, away, marcador, liga_label, temporada_label)).exists()
 
 
-def cargar_calendario_fotmob(request_context, league_id, season, ccode3):
-    url = f"https://www.fotmob.com/api/data/leagues?id={league_id}&season={season}&ccode3={ccode3}"
-    resp = request_context.get(url)
-    if not resp.ok:
-        raise RuntimeError(f"No se pudo traer el calendario de FotMob (status {resp.status})")
-    data = resp.json()
+def leer_next_data(page):
+    """pageProps del bloque __NEXT_DATA__ de la pagina abierta, o {}."""
+    try:
+        texto = page.evaluate("() => document.getElementById('__NEXT_DATA__')?.textContent || ''")
+        return json.loads(texto)["props"]["pageProps"]
+    except Exception:
+        return {}
+
+
+def cargar_calendario_fotmob(page, league_id, season, ccode3):
+    # Desde 2026-12 la API /api/data/leagues responde 401: el calendario se lee
+    # de la pagina publica de la liga, que trae la misma estructura.
+    url = f"https://www.fotmob.com/leagues/{league_id}/fixtures/x?season={quote(season, safe='')}"
+    page.goto(url, wait_until="domcontentloaded", timeout=45000)
+    data = leer_next_data(page)
+    if not data:
+        raise RuntimeError(f"No se pudo leer el calendario de FotMob en {url}")
+    temporada = (data.get("details") or {}).get("selectedSeason")
+    if temporada and temporada != season:
+        raise RuntimeError(f"FotMob devolvio la temporada {temporada} y se pidio {season}")
 
     bloque = data.get("matches") or data.get("fixtures") or {}
     partidos = bloque.get("allMatches", [])
@@ -140,7 +155,14 @@ def descargar_match_details(page, match_id):
         page.wait_for_timeout(500)
 
     page.remove_listener("response", on_response)
-    return resultado.get("data")
+    if "data" in resultado:
+        return resultado["data"]
+
+    # Sin respuesta de la API: los mismos datos vienen dentro de la pagina.
+    datos = leer_next_data(page)
+    if str((datos.get("general") or {}).get("matchId")) == str(match_id) and datos.get("content"):
+        return {k: datos[k] for k in ("general", "header", "content") if k in datos}
+    return None
 
 
 def fecha_coincide(datos, fecha_esperada_iso):
@@ -187,11 +209,11 @@ def main():
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        context = browser.new_context()
+        context = browser.new_context(locale="en-US")
         page = context.new_page()
 
         print("Descargando el calendario completo de la temporada...")
-        calendario = cargar_calendario_fotmob(context.request, args.league_id, args.season, args.ccode3)
+        calendario = cargar_calendario_fotmob(page, args.league_id, args.season, args.ccode3)
         print(f"Calendario cargado: {len(calendario)} partidos.\n")
 
         for i, partido in enumerate(pendientes, 1):
