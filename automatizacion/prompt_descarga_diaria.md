@@ -30,8 +30,14 @@ por el calendario. Dos cosas puntuales de esta liga:
   llama "Bodoe-Glimt" (con dash, nunca con la barra "/" original -- rompe el nombre del
   archivo), y en FotMob aparece como "Bodø/Glimt" (con la ó especial) -- usar
   `--alias-json` con `{"Bodoe-Glimt": "Bodø/Glimt"}` si un partido suyo da `[SIN MATCH ID]`.
-- `season` para `descargar_fotmob_generico.py` va en formato `"2026/2027"` (con barra), no
-  `"2026-2027"` como en las demás ligas.
+
+**`--season` para `descargar_fotmob_generico.py` siempre va con barra (`"2026/2027"`), en
+TODAS las ligas de varios años (no solo Champions League) -- confundido antes con
+`--temporada-label`, que sí va con guion (`"2026-2027"`) porque es un parámetro distinto
+(arma el nombre de archivo, no se manda a FotMob). Si `--season` se pasa con guion, el
+script lo detecta y falla con un error claro (`FotMob devolvio la temporada X y se pidio Y`)
+en vez de descargar mal en silencio -- confirmado el 2026-12-10 cuando se intentó así en
+varias ligas europeas por este mismo malentendido.
 
 (URLs de fixtures / temporada completa: ver el skill, Paso 1 — si alguna de estas ligas ya
 pasó a la temporada 2027/2028 o MLS a 2027, hay que re-detectar el `stageId`/season nuevo

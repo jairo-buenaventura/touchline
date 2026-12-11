@@ -168,7 +168,7 @@ Es idempotente (salta lo que ya está en `partidos_fotmob/`), así que correrlo 
 }
 ```
 
-(separar en un `alias_laliga.json` y un `alias_bundesliga.json`, o uno combinado — da igual, el script solo usa las claves que coincidan con los equipos del `--fixtures` que se le pasó). Si aparece un `[SIN MATCH ID]` nuevo de un equipo no listado acá, el patrón para resolverlo es: consultar `https://www.fotmob.com/api/data/leagues?id=<ID>&season=<season>&ccode3=<CCODE>` y comparar los nombres de equipo reales de FotMob contra el de WhoScored para armar el alias — y agregarlo a esta tabla para la próxima vez.
+(separar en un `alias_laliga.json` y un `alias_bundesliga.json`, o uno combinado — da igual, el script solo usa las claves que coincidan con los equipos del `--fixtures` que se le pasó). Si aparece un `[SIN MATCH ID]` nuevo de un equipo no listado acá, el patrón para resolverlo es: abrir `https://www.fotmob.com/leagues/<ID>/fixtures/x?season=<season con barra>` (la API vieja `/api/data/leagues?...` da 401 desde 2026-12) y comparar los nombres de equipo reales de FotMob contra el de WhoScored para armar el alias — y agregarlo a esta tabla para la próxima vez. Ojo con variantes con/sin tilde del mismo nombre (ej. "Deportivo A Coruña" vs "Deportivo A Coruna") — agregar ambas si no es obvio cuál usa FotMob en cada partido.
 
 ## Paso 4 — Delegar el volumen a un agente en background
 
