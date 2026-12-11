@@ -7,7 +7,7 @@
 # Resultado: dashboards/<Liga>/<Temporada>/<partido>/*.png y dashboards/ULTIMA_CORRIDA.md
 
 export PATH="/opt/homebrew/bin:$PATH"   # launchd arranca con un PATH minimo
-REPO="${TOUCHLINE_REPO:-/Volumes/Touchline/touchline}"
+REPO="${TOUCHLINE_REPO:-/Users/jairobuenaventura/Desktop/touchline}"
 cd "$REPO" || exit 0
 
 LIBS="import mplsoccer, highlight_text, sklearn, scipy, seaborn, pandas, matplotlib"
