@@ -155,7 +155,9 @@ def descargar_match_details(page, match_id):
         page.wait_for_timeout(500)
 
     page.remove_listener("response", on_response)
-    if "data" in resultado:
+    # Desde 2026-12 la API puede responder {"code": "TURNSTILE_SILENT"} (desafio de
+    # Cloudflare) en vez de los datos: solo se acepta si trae el partido de verdad.
+    if isinstance(resultado.get("data"), dict) and resultado["data"].get("general"):
         return resultado["data"]
 
     # Sin respuesta de la API: los mismos datos vienen dentro de la pagina.
